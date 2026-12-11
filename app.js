@@ -333,7 +333,7 @@ function vOggi() {
   const name = st.nome || (g ? 'Giorgio' : 'Debby');
   let lateNotte = false;
   let h = `<div class="enter">`;
-  h += `<header class="hd"><div><div class="date">${esc(fdate(st.data, {weekday: 'long', day: 'numeric', month: 'long'}))}</div><h1>${greet()}, ${esc(name)}</h1>${st.saluto ? `<p class="sub">${esc(st.saluto)}</p>` : ''}</div></header>`;
+  h += `<header class="hd"><div><div class="date">${esc(fdate(st.data, {weekday: 'long', day: 'numeric', month: 'long'}))}</div><h1>${greet()}, ${esc(name)}</h1>${st.saluto && !/^\s*buona(sera|mattina|giornata|notte)/i.test(st.saluto) ? `<p class="sub">${esc(st.saluto)}</p>` : ''}</div></header>`;
   (st.avvisi || []).forEach(a => { if (a && a.testo) h += `<div class="banner">${esc(a.testo)}</div>`; });
   if (S.offline) h += `<div class="banner">Sei senza linea: ti faccio vedere l'ultima versione. Quello che segni parte appena torna.</div>`;
   /* peso */
