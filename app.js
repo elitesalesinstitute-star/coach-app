@@ -92,9 +92,9 @@ const AUTH_RE = /accesso|chiave|solo per giorgio e debby|telegram/i;
 async function call(name, body = {}) {
   const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), SLOW[name] || 25000);
   try {
-    /* Identità: la chiave personale (dall'URL) se c'è; altrimenti la firma di Telegram (initData). */
+    /* Identità: dentro Telegram solo la firma di Telegram (initData); la chiave personale (?k=) vale solo fuori da Telegram. Una chiave vecchia rimasta nel telefono non deve mai battere la firma. */
     const payload = {...body};
-    if (USERKEY) payload.chiave = USERKEY; else if (inTG) payload.initData = tg.initData;
+    if (inTG) payload.initData = tg.initData; else if (USERKEY) payload.chiave = USERKEY;
     /* Content-Type JSON: il backend accetta anche il corpo come testo; nessun header personalizzato. */
     const r = await fetch(`${String(CFG.API_BASE).replace(/\/$/, '')}/${name}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal: ctrl.signal});
     if (!r.ok && r.status >= 500) return {ok: false, rete: true, errore: 'Il servizio non risponde.'};
@@ -320,7 +320,7 @@ async function loadCron() {
 const greet = () => { const h = hour(); return h < 5 ? 'Ancora in piedi' : h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'; };
 const skel = (h, c = '') => `<div class="sk ${c}" style="height:${h}px"></div>`;
 function errCard(msg, act) {
-  if (S.authErr) return `<div class="card err-card"><div class="art">${ic('info', 28)}</div><h2>Questo link non va</h2><p>${esc(S.authErr)} Riapri l'app dal tasto del bot, oppure chiedi a Giorgio il link giusto.</p></div>`;
+  if (S.authErr) return `<div class="card err-card"><div class="art">${ic('info', 28)}</div><h2>Questo link non va</h2><p>${esc(S.authErr)}${/riapri/i.test(S.authErr) ? '' : ' Riapri l\'app dal tasto del bot, oppure chiedi a Giorgio il link giusto.'}</p></div>`;
   return `<div class="card err-card"><div class="art">${ic('wifi', 28)}</div><h2>Non riesco a collegarmi</h2><p>${esc(msg || 'Sembra che la linea non ci sia. Quello che hai segnato resta sul telefono e parte appena torna.')}</p><button class="btn pri" data-act="${act || 'retry'}">Riprova</button></div>`;
 }
 const slotName = s => ({colazione: 'Colazione', pranzo: 'Pranzo', spuntino: 'Spuntino', cena: 'Cena', merenda: 'Merenda'}[s] || (s ? s[0].toUpperCase() + s.slice(1) : ''));
@@ -333,7 +333,7 @@ function vOggi() {
   const name = st.nome || (g ? 'Giorgio' : 'Debby');
   let lateNotte = false;
   let h = `<div class="enter">`;
-  h += `<header class="hd"><div><div class="date">${esc(fdate(st.data, {weekday: 'long', day: 'numeric', month: 'long'}))}</div><h1>${greet()}, ${esc(name)}</h1>${st.saluto && !/^\s*buona(sera|mattina|giornata|notte)/i.test(st.saluto) ? `<p class="sub">${esc(st.saluto)}</p>` : ''}</div></header>`;
+  h += `<header class="hd"><div><div class="date">${esc(fdate(st.data, {weekday: 'long', day: 'numeric', month: 'long'}))}</div><h1>${greet()}, ${esc(name)}</h1>${st.saluto && !/^\s*buon/i.test(st.saluto) ? `<p class="sub">${esc(st.saluto)}</p>` : ''}</div></header>`;
   (st.avvisi || []).forEach(a => { if (a && a.testo) h += `<div class="banner">${esc(a.testo)}</div>`; });
   if (S.offline) h += `<div class="banner">Sei senza linea: ti faccio vedere l'ultima versione. Quello che segni parte appena torna.</div>`;
   /* peso */
@@ -464,8 +464,8 @@ function vMenu() {
   let tk = 0, tp = 0;
   h += `<div style="margin-top:8px">${(d.pasti || []).map(p0 => {
     const p = dispMeal(p0); tk += p.kcal || 0; tp += p.proteine || 0; const key = d.giorno + '|' + p.slot, open = S.ui.openAlt === key;
-    return `<div class="mrow"><div class="top"><span class="slot">${esc(slotName(p.slot))}${p.ora ? ' · ' + esc(p.ora) : ''}</span><span class="nums">${p.kcal != null ? nfg(p.kcal) + ' kcal' : ''}${p.proteine != null ? ' · ' + nf(p.proteine, 0) + ' g prot.' : ''}</span></div><h3>${esc(p.titolo)}</h3><div class="ing-l">${(p.ingredienti || []).map(i => `<span>${esc(i.nome)} <b>${i.g} g</b></span>`).join('')}</div>${(p0.alternative || []).length && !d.passato ? `<div class="alt"><button class="chip" data-act="alt" data-k="${esc(key)}">${ic('swap', 18)} ${open ? 'Chiudi' : 'Cambia piatto'}</button>${open ? `<div class="altlist"><button class="altb on" data-act="alt-now"><span>${esc(p0.titolo)}<small>Quello di adesso</small></span>${ic('check', 20, 2.6)}</button>${p0.alternative.map(a => ` <button class="altb" data-act="alt-pick" data-d="${esc(d.giorno)}" data-s="${esc(p0.slot)}" data-c="${esc(a.codice)}"><span>${esc(a.titolo)}<small>${a.kcal != null ? nfg(a.kcal) + ' kcal · ' + nf(a.proteine || 0, 0) + ' g prot.' : ''}</small></span></button>`).join('')}</div>` : ''}</div>` : ''}</div>`;
-  }).join('')}</div><div class="daytot"><span>Totale del giorno</span><b>${nfg(tk)} kcal · ${nf(tp, 0)} g prot.</b></div>`;
+    return `<div class="mrow"><div class="top"><span class="slot">${esc(slotName(p.slot))}${p.ora ? ' · ' + esc(p.ora) : ''}</span><span class="nums">${G() && p.kcal != null ? nfg(p.kcal) + ' kcal' : ''}${G() && p.proteine != null ? ' · ' + nf(p.proteine, 0) + ' g prot.' : ''}</span></div><h3>${esc(p.titolo)}</h3><div class="ing-l">${(p.ingredienti || []).map(i => `<span>${esc(i.nome)} <b>${i.g} g</b></span>`).join('')}</div>${G() && (p0.alternative || []).length && !d.passato ? `<div class="alt"><button class="chip" data-act="alt" data-k="${esc(key)}">${ic('swap', 18)} ${open ? 'Chiudi' : 'Cambia piatto'}</button>${open ? `<div class="altlist"><button class="altb on" data-act="alt-now"><span>${esc(p0.titolo)}<small>Quello di adesso</small></span>${ic('check', 20, 2.6)}</button>${p0.alternative.map(a => ` <button class="altb" data-act="alt-pick" data-d="${esc(d.giorno)}" data-s="${esc(p0.slot)}" data-c="${esc(a.codice)}"><span>${esc(a.titolo)}<small>${a.kcal != null ? nfg(a.kcal) + ' kcal · ' + nf(a.proteine || 0, 0) + ' g prot.' : ''}</small></span></button>`).join('')}</div>` : ''}</div>` : ''}</div>`;
+  }).join('')}</div>${G() ? `<div class="daytot"><span>Totale del giorno</span><b>${nfg(tk)} kcal · ${nf(tp, 0)} g prot.</b></div>` : ''}`;
   return h;
 }
 const qtSpesa = v => { const c = v.confezioni_testo || '', g = v.grammi != null && v.grammi !== '' ? nfg(v.grammi) + ' g' : ''; return !c ? g : (/\d\s*(g|kg|ml|l)\b/i.test(c) || !g ? c : c + ' · ' + g); };
