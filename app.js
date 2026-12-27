@@ -659,7 +659,7 @@ async function loadPiano() {
 A.supp = t => {
   const k = `coach.supp.${S.chi}.${S.stato.data}`, sup = load(k, {}), i = +t.dataset.i, it = S.stato.integratori[i], cur = sup[i] != null ? sup[i] : !!it.preso;
   if (it.chiave) {
-    /* quelli con una chiave (jyseleca, mesavancol) si segnano sul coach; il coach non permette di toglierli da qui */
+    /* quelli con una chiave si segnano sul coach; il coach non permette di toglierli da qui */
     if (cur) { toast('Già segnato. Per toglierlo scrivimelo in Chiedi.'); return; }
     sup[i] = true; save(k, sup); it.preso = true; hap('ok'); enqueue('integratore', {nome: it.chiave}, 'int:' + it.chiave); render(true); return;
   }
