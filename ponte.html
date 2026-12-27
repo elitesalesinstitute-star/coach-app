@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0A0B0D">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Coach · palestra</title>
+<link rel="stylesheet" href="ponte.css?v=1">
+<style>#tabs{display:none!important}#view{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)!important}#timer{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)!important}#torna{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;min-height:52px;text-align:center!important;display:block;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#191C21;color:#F5F7FA;font:650 16px -apple-system,system-ui,sans-serif}</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<main id="view"></main>
+<div id="timer" hidden></div>
+<nav id="tabs" aria-label="Sezioni"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<button id="torna">Torna all'app</button>
+<script>/* la palestra della settimana ponte (fino al 3/1), aperta dall'app: sa gia chi sei e va dritta alla seduta */
+var CHI = new URLSearchParams(location.search).get('c'); if (CHI === 'g' || CHI === 'd') try { localStorage.setItem('p1_chi', CHI); } catch (e) {}</script>
+<script src="settimana.js?v=1"></script>
+<script src="ponte.js?v=1"></script>
+<script>
+(function () { var b = document.querySelector('#tabs [data-a="tab"][data-v="pal"]'); if (b) b.click();
+  function via() { document.dispatchEvent(new Event('visibilitychange')); location.replace('index.html?v=palestra' + location.hash); }
+  document.getElementById('torna').onclick = via; try { var t = window.Telegram.WebApp; if (t.initData) { t.BackButton.show(); t.BackButton.onClick(via); } } catch (e) {} })();
+</script>
+</body>
+</html>
