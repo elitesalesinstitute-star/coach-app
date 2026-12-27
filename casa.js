@@ -21,10 +21,23 @@ const CASA = (function () {
   const quandoG = (d, oggi) => { const n = gg(oggi, d); return n === 0 ? 'oggi' : n === 1 ? 'domani' : n === -1 ? 'ieri' : n > 1 && n < 7 ? GG[wd(d)] : GG[wd(d)] + ' ' + (+d.slice(8, 10)) + (d.slice(5, 7) !== oggi.slice(5, 7) ? ' ' + MESI[+d.slice(5, 7)] : ''); };
 
   // ---------- registri ----------
-  const metti = (R, r) => { if (!r || !r.k) return false; const a = R[r.k]; if (a && Number(a.ts) >= Number(r.ts)) return false; R[r.k] = { v: r.v, ts: Number(r.ts), chi: r.chi || null }; return true; };
+  // le righe «spesa|» hanno piu campi (giorno, inizio, presa, fatta): fra due telefoni si uniscono campo per campo, cosi chi ha una lista vecchia non riapre una spesa gia chiusa
+  const ogg = v => v && typeof v === 'object' && !Array.isArray(v);
+  const metti = (R, r) => { if (!r || !r.k) return false; const a = R[r.k]; if (a && ogg(a.v) && ogg(r.v) && String(r.k).indexOf('spesa|') === 0) { const nuovo = Number(r.ts) > Number(a.ts), v = nuovo ? Object.assign({}, a.v, r.v) : Object.assign({}, r.v, a.v); if (!nuovo && Object.keys(v).length === Object.keys(a.v).length) return false; R[r.k] = { v: v, ts: Math.max(Number(r.ts), Number(a.ts)), chi: nuovo ? r.chi || null : a.chi }; return true; } if (a && Number(a.ts) >= Number(r.ts)) return false; R[r.k] = { v: r.v, ts: Number(r.ts), chi: r.chi || null }; return true; };
   const unisci = (R, lista) => { let n = 0; (lista || []).forEach(r => { if (metti(R, r)) n++; }); return n; };
   const val = (R, k) => (R[k] && R[k].v !== undefined ? R[k].v : null);
   const conPrefisso = (R, p) => Object.keys(R).filter(k => k.indexOf(p) === 0).map(k => ({ k: k, id: k.slice(p.length), v: R[k].v, ts: R[k].ts, chi: R[k].chi }));
+
+  // ---------- le misure: l'ultimo girovita preso PRIMA di quel giorno ([{d, v}], in ordine di arrivo) ----------
+  const vitaPrima = (L, giorno) => { const x = (L || []).filter(q => q.d < giorno && q.v > 0); return x.length ? x.reduce((a, q) => q.d >= a.d ? q : a) : null; };
+
+  // ---------- la palestra: la risposta porta il piano di un giorno e quello che cambia nei giorni dopo ----------
+  const FISSI = ['cue', 'errore', 'correzione', 'tecnica', 'note', 'setup', 'alt', 'altT'];
+  const pianoIl = (P, d) => {
+    if (!P || !P.poi || !P.sedute) return P; const g = Object.keys(P.poi).filter(x => x <= d).sort().pop(); if (!g) return P; const x = P.poi[g], testi = {}; P.sedute.forEach(s => s.es.forEach(e => { testi[e.n] = e; }));
+    const nuove = {}; x.cambia.forEach(s => { nuove[s.k] = Object.assign({}, s, { es: s.es.map(e => { if (!e.f) return e; const y = Object.assign({}, e), b = testi[e.n] || {}; delete y.f; FISSI.forEach(k => { if (b[k] !== undefined) y[k] = b[k]; }); return y; }) }); });
+    return Object.assign({}, P, { versione: x.versione, piano_del: g, sedute: x.k.map(k => nuove[k] || P.sedute.find(s => s.k === k)).filter(Boolean) });
+  };
 
   // ---------- il menu, giorno per giorno ----------
   const giornoDi = (C, d) => (C.giorni || []).find(g => g.d === d) || null;
@@ -79,7 +92,7 @@ const CASA = (function () {
     const impostata = eData(x.giorno) || !!pre, giorno = eData(x.giorno) ? x.giorno : pre ? pre.giorno : base, momento = PRIMO[x.momento] ? x.momento : pre ? pre.momento : 'mattina';
     const P = PRIMO[momento]; let dal = piuG(giorno, P[0]), slot = P[1]; if (ordine(dal, slot) < ordine(base, 'colazione')) { dal = base; slot = 'colazione'; }
     let al = eData(x.al) && x.al >= dal ? x.al : domenicaDopo(giorno); if (al < base) al = domenicaDopo(base);
-    return { sid: sid, base: base, impostata: impostata, giorno: giorno, momento: momento, dal: dal, slot_dal: slot, al: al, fatta: x.fatta === true, inizio: x.inizio === true, presa: x.presa === true };
+    return { sid: sid, base: base, impostata: impostata, giorno: giorno, momento: momento, dal: dal, slot_dal: slot, al: al, fatta: x.fatta === true, inizio: x.inizio === true, presa: x.presa === true, presa_del: eData(x.presa_del) ? x.presa_del : null };
   };
   // le spese stanno in fila: ognuna comincia dove finisce quella prima, quindi due telefoni parlano sempre della stessa
   const catena = (C, R, fino) => {
@@ -90,7 +103,7 @@ const CASA = (function () {
   let memo = null; // la catena si ricalcola solo se cambiano i registri delle spese
   const tutte = (C, R, oggi) => { const f = Object.keys(R).filter(k => k.indexOf('spesa|') === 0).map(k => k + JSON.stringify(R[k].v)).join() + '§' + JSON.stringify(C.prima_spesa) + oggi; if (memo && memo.f === f) return memo.L; const L = catena(C, R, piuG(oggi, 10)); memo = { f: f, L: L }; return L; };
   const spesaDi = (C, R, sid) => tutte(C, R, C.oggi).find(x => x.sid === sid) || null;
-  const spesaAttiva = (C, R, oggi) => { const L = tutte(C, R, C.oggi > oggi ? C.oggi : oggi); return L.find(S => !S.fatta && S.al >= oggi) || L[L.length - 1]; };
+  const spesaAttiva = (C, R, oggi) => { const L = tutte(C, R, C.oggi > oggi ? C.oggi : oggi); return L.find(S => !S.fatta && !(S.presa && S.presa_del && S.presa_del < oggi) && S.al >= oggi) || L[L.length - 1]; };
   const spesaChe = (C, R, d, s) => tutte(C, R, C.oggi).find(S => ordine(d, s) >= ordine(S.dal, S.slot_dal) && d <= S.al) || null;
   const pastiFra = (C, R, dal, slot, al) => { const L = []; for (let d = dal; d <= al; d = piuG(d, 1)) SLOT.forEach(s => { if (d === dal && SLOT.indexOf(s) < SLOT.indexOf(slot)) return; const p = pasto(C, R, d, s); if (p) L.push(p); }); return L; };
 
@@ -219,7 +232,7 @@ const CASA = (function () {
   const inizio = p => { if (!p || !p.ora) return null; const [h, m] = p.ora.split(':').map(Number), t = h * 60 + m - (p.minuti || 0); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
   const conti = (C, p) => { const t = [0, 0, 0, 0, 0]; let ok = true; p.ing.forEach(i => { let v = null; if (i.orig) { const D = defSost(C, i.orig, i.k.split('>')[1]); v = D && D.v; if (!v) v = C.alimenti[i.orig].v; } else v = C.alimenti[i.k] && C.alimenti[i.k].v; if (!v) { ok = false; return; } for (let j = 0; j < 5; j++) t[j] += i.g * v[j] / 100; }); return ok ? { kcal: Math.round(t[0]), proteine: Math.round(t[1] * 10) / 10, carbo: Math.round(t[2]), grassi: Math.round(t[3]) } : null; };
 
-  return { versione: '1', GG, MESI, SLOT, REPARTI, piuG, wd, gg, eData, minus, maiu, elenco, giornoLungo, quandoG, ordine, metti, unisci, val, conPrefisso, giornoDi, pasto, porzione, tutte, spesaAttiva, spesaDi, spesaChe, pastiFra, quanto, scorta, dura, consumo, lista, freezer, daSpostare, primaDellaSpesa, scoperto, differenza, capisciAggiunte, abituali, reparto, timer, inizio, conti, gSost, SETT_BASE, domenicaDopo, ORA_MOM, testoG };
+  return { versione: '2', vitaPrima, pianoIl, FISSI, GG, MESI, SLOT, REPARTI, piuG, wd, gg, eData, minus, maiu, elenco, giornoLungo, quandoG, ordine, metti, unisci, val, conPrefisso, giornoDi, pasto, porzione, tutte, spesaAttiva, spesaDi, spesaChe, pastiFra, quanto, scorta, dura, consumo, lista, freezer, daSpostare, primaDellaSpesa, scoperto, differenza, capisciAggiunte, abituali, reparto, timer, inizio, conti, gSost, SETT_BASE, domenicaDopo, ORA_MOM, testoG };
 })();
 if (typeof window !== 'undefined') window.CASA = CASA;
 // ===== FINE CASA =====

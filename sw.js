@@ -1,5 +1,5 @@
 /* l'app si apre anche con poca linea: prima si prova la rete, se non risponde in 4 secondi si usa la copia. I dati non passano da qui. */
-const N = 'coach-v2';
+const N = 'coach-v6';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== N).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

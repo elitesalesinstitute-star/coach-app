@@ -143,13 +143,15 @@ const timerRiga = () => '';
 /* ================= LA SPESA ================= */
 const sp = () => CASA.spesaAttiva(C(), R(), oggiVero());
 const regSp = Sp => val('spesa|' + Sp.sid) || {};
-const metti = (Sp, o, opz) => segna('spesa|' + Sp.sid, Object.assign({giorno: Sp.giorno, momento: Sp.momento, al: Sp.al}, Sp.impostata ? {} : {}, regSp(Sp), o), opz);
+const metti = (Sp, o, opz) => { const k = 'spesa|' + Sp.sid, prima = Object.assign({inizio: false, presa: false, presa_del: null, fatta: false}, regSp(Sp)); segna(k, Object.assign({giorno: Sp.giorno, momento: Sp.momento, al: Sp.al}, regSp(Sp), o), opz); return () => segna(k, Object.assign({giorno: Sp.giorno, momento: Sp.momento, al: Sp.al}, prima), {subito: false}); };
+/* la lista di chi va a fare la spesa: aperta vuol dire allineata con l'altro. Debby la domenica e' gia allineata dalla prima apertura; l'altro telefono si allinea quando comincia. */
+const allineato = () => S.sincDel === oggiVero() && !S.offline && (!G() || Date.now() - S.sincAlle < 10 * 60000);
 const momentoDi = d => d === oggiVero() ? (orologio().getHours() < 13 ? 'mattina' : orologio().getHours() < 19 ? 'pomeriggio' : 'sera') : 'mattina';
 const NM = {mattina: 'di mattina', pomeriggio: 'di pomeriggio', sera: 'di sera'};
 const tastiGiorno = Sp => { const o = oggiVero(); return `<div class="tre"><button class="btn" data-act="sp-g" data-d="${o}">Oggi</button><button class="btn" data-act="sp-g" data-d="${CASA.piuG(o, 1)}">Domani</button><button class="btn" data-act="sp-quando">Altro giorno</button></div>`; };
 let vecchiaLista = null;
 function cambiaSpesa(o) {
-  const Sp = sp(), prima = CASA.lista(C(), R(), Sp, adesso()), u = segna('spesa|' + Sp.sid, Object.assign({giorno: Sp.giorno, momento: Sp.momento}, regSp(Sp), o)); const S2 = sp(), dopo = CASA.lista(C(), R(), S2, adesso()); hap('ok');
+  const Sp = sp(), prima = CASA.lista(C(), R(), Sp, adesso()), v = Object.assign({giorno: Sp.giorno, momento: Sp.momento}, regSp(Sp), o), ora = v.giorno === oggiVero() && v.momento === momentoDi(v.giorno); v.adesso = ora ? oggiVero() : null; /* ci vanno adesso: parte alla chiusura. Un altro giorno o un'altra ora: l'altro lo deve sapere subito */ const u = segna('spesa|' + Sp.sid, v, ora ? {subito: false} : {}); const S2 = sp(), dopo = CASA.lista(C(), R(), S2, adesso()); hap('ok');
   if (!UI.base || UI.baseSid !== Sp.sid) { UI.base = prima; UI.baseSid = Sp.sid; } UI.diff = Sp.impostata ? CASA.differenza(UI.base, dopo) : null; toast('Spesa ' + CASA.quandoG(S2.giorno, oggiVero()) + ' ' + NM[S2.momento], u); render(true);
 }
 A['sp-g'] = t => { UI.base = null; cambiaSpesa({giorno: t.dataset.d, momento: momentoDi(t.dataset.d), al: null}); };
@@ -197,7 +199,7 @@ function inCasa(L, Sp) {
   h += `<div class="sec-t"><span>Avete già qualcosa di fresco?</span><button class="link" data-act="fresco">${UI.fresco ? 'Chiudi' : 'Guarda'}</button></div>`;
   if (UI.fresco) h += `<div class="card" style="padding:4px 16px">${fre.map(v => { const q = v.casa; return `<div class="sc"><div class="riga-c"><div><b>${esc(v.nome)}</b><p class="small">Ne servono ${nfg(v.g)} g${Number(q) > 0 ? ', ne avete ' + nfg(q) : ''}</p></div><div class="segm"><button class="${q === 'si' ? 'on' : ''}" data-act="casa" data-k="${esc(v.k)}" data-v="si">C'è</button><button class="${Number(q) > 0 ? 'on' : ''}" data-act="casa-g" data-k="${esc(v.k)}">Un po'</button></div></div></div>`; }).join('')}</div>`;
   h += aggiunte(L, Sp);
-  h += `<div class="fine-b"><button class="btn pri big block" data-act="sp-vai">Pronti, si va a fare la spesa</button><p class="small mut" style="text-align:center;margin-top:8px">${L.totale} cose da prendere</p></div>`;
+  h += `<div class="fine-b"><button class="btn pri big block" data-act="sp-vai">Pronti, si va a fare la spesa</button><button class="btn ghost block" style="margin-top:8px" data-act="sp-altro">Ci va ${altro()}: ${G() ? 'mandale' : 'mandagli'} la lista</button><p class="small mut" style="text-align:center;margin-top:8px">${L.totale} cose da prendere</p></div>`;
   return h;
 }
 A.sc = t => { const k = t.dataset.k, q = t.dataset.q, a = C().alimenti[k], Sp = sp(), un = a.t === 'conf' ? a.c : a.t === 'pezzi' ? a.p : a.pk || 0; const g = q === 'm' ? Math.round(un / 2) : Number(q) * un; const o = adesso(); segna('sc|' + k, {g, d: o.d, s: o.h < 12 ? 'colazione' : o.h < 15 ? 'pranzo' : o.h < 21 ? 'cena' : 'cena', q, sid: Sp.sid}); segna('casa|' + Sp.sid + '|' + k, null, {subito: false}); hap('sel'); render(true); };
@@ -205,7 +207,8 @@ A['sc-corr'] = t => { const k = t.dataset.k, a = C().alimenti[k], q = CASA.scort
 A.fresco = () => { UI.fresco = !UI.fresco; render(true); };
 A.casa = t => { const k = `casa|${sp().sid}|${t.dataset.k}`; segna(k, val(k) === 'si' ? null : 'si'); hap('sel'); render(true); };
 A['casa-g'] = t => { const k = `casa|${sp().sid}|${t.dataset.k}`; openKeypad({titolo: 'Quanti grammi ne avete?', unit: 'g', value: Number(val(k)) > 0 ? Number(val(k)) : null, dec: false, step: 50, onSave: v => { segna(k, v > 0 ? Math.round(v) : null); render(true); }}); };
-A['sp-vai'] = () => { pulisciAvviso(); const Sp = sp(); metti(Sp, {inizio: true}, {subito: false}); UI.passo = null; UI.diff = null; hap('ok'); render(false); window.scrollTo(0, 0); sync(); };
+A['sp-vai'] = () => { pulisciAvviso(); const Sp = sp(); metti(Sp, {inizio: true}, {subito: false}); UI.passo = null; UI.diff = null; hap('ok'); render(false); window.scrollTo(0, 0); if (!allineato()) sync(); };
+A['sp-altro'] = async () => { const ok = await sync(); toast(ok ? `Mandata: ${altro()} la trova appena tocca «Pronti»` : 'Senza linea: riprova tra poco'); };
 
 /* ---- le loro aggiunte ---- */
 function aggiunte(L, Sp) {
@@ -242,7 +245,7 @@ const sost = (k, v) => { const Sp = sp(), u = segna(`manca|${Sp.sid}|${k}`, v); 
 A['nc-ok'] = t => sost(t.dataset.k, t.dataset.v ? {id: t.dataset.v} : null);
 A['nc-scritto'] = t => { const x = ($('#nc-t').value || '').trim(); if (!x) { toast('Scrivi cosa avete preso'); return; } sost(t.dataset.k, {t: CASA.maiu(x.slice(0, 60))}); };
 A['sp-fine'] = () => {
-  const Sp = sp(), L = CASA.lista(C(), R(), Sp, adesso()), m = L.voci.filter(v => !v.preso && !v.inCasa); const fine = () => { pulisciAvviso(); metti(Sp, {inizio: true, presa: true}, {subito: false}); UI.passo = null; hap('ok'); render(false); window.scrollTo(0, 0); sync(); };
+  const Sp = sp(), L = CASA.lista(C(), R(), Sp, adesso()), m = L.voci.filter(v => !v.preso && !v.inCasa); const fine = () => { pulisciAvviso(); metti(Sp, {inizio: true, presa: true, presa_del: oggiVero()}, {subito: false}); UI.passo = null; hap('ok'); render(false); window.scrollTo(0, 0); sync(); };
   if (!m.length) return fine(); A['sp-fine-ok'] = () => { popLayer(); fine(); };
   sheet(`<h2>${m.length === 1 ? 'Manca una cosa' : 'Mancano ' + m.length + ' cose'}</h2><p class="small">${esc(CASA.elenco(m.slice(0, 6).map(v => CASA.minus(v.nome))))}${m.length > 6 ? ' e altro' : ''}. Restano segnate qui: potete prenderle un altro giorno, oppure toccare «Non c'è» e cambiare la ricetta.</p><div class="btns"><button class="btn pri big" data-act="sp-fine-ok">Va bene, andiamo a casa</button><button class="btn ghost" data-act="pop">Torno alla lista</button></div>`);
 };
@@ -264,7 +267,7 @@ function aCasa(L, Sp) {
   return h + `<div class="fine-b"><button class="btn pri big block" data-act="sp-chiudi">Tutto a posto</button></div>`;
 }
 A.sac = t => { const L = load('coach2.sacchetti', {}); L[t.dataset.id] = !L[t.dataset.id]; save('coach2.sacchetti', L); hap(L[t.dataset.id] ? 'ok' : 'sel'); render(true); };
-A['sp-chiudi'] = () => { const Sp = sp(), u = metti(Sp, {inizio: true, presa: true, fatta: true}, {subito: false}); UI.passo = null; UI.vedi = false; UI.diff = null; hap('ok'); toast('Spesa chiusa. Buona cucina!', u); if (G()) { S.ui.cseg = 'oggi'; } else S.tab = 'cucina'; render(false); window.scrollTo(0, 0); sync(); };
+A['sp-chiudi'] = () => { const Sp = sp(), gia = !!regSp(Sp).presa, u = metti(Sp, {inizio: true, presa: true, presa_del: regSp(Sp).presa_del || oggiVero(), fatta: true}, {subito: false}); UI.passo = null; UI.vedi = false; UI.diff = null; hap('ok'); toast('Spesa chiusa. Buona cucina!', u); if (G()) { S.ui.cseg = 'oggi'; } else S.tab = 'cucina'; render(false); window.scrollTo(0, 0); if (S.offline || !gia) sync(); };
 
 /* ================= LE SCHERMATE ================= */
 const seg3 = L => `<div class="seg" role="tablist">${L.map(x => `<button class="${S.ui.cseg === x[0] ? 'on' : ''}" role="tab" aria-selected="${S.ui.cseg === x[0]}" data-act="cseg" data-s="${x[0]}">${x[1]}</button>`).join('')}</div>`;
@@ -274,5 +277,6 @@ const vuoto = () => !(C().giorni || []).some(g => g.d === oggiVero()) ? `<div cl
 VISTE.cibo = () => { if (!['oggi', 'settimana', 'spesa'].includes(S.ui.cseg)) S.ui.cseg = 'oggi'; return `<div class="enter">${testata(dataT(), 'Cibo')}${seg3([['oggi', 'Oggi'], ['settimana', 'Settimana'], ['spesa', 'Spesa']])}${vuoto() || (S.ui.cseg === 'oggi' ? oggiCucina() : S.ui.cseg === 'settimana' ? settimana() : vSpesa())}</div>`; };
 VISTE.cucina = () => { if (!['oggi', 'settimana'].includes(S.ui.cseg)) S.ui.cseg = 'oggi'; return `<div class="enter">${testata(dataT(), 'Ciao Debby')}${seg3([['oggi', 'Oggi si cucina'], ['settimana', 'Settimana']])}${vuoto() || (S.ui.cseg === 'oggi' ? oggiCucina() : settimana())}</div>`; };
 VISTE.spesa = () => `<div class="enter">${testata(dataT(), 'Spesa')}${vuoto() || vSpesa()}</div>`;
+K.schermoAcceso = schermoAcceso; K.bip = bip; K.audio = () => { try { suono = suono || new (window.AudioContext || window.webkitAudioContext)(); suono.resume(); } catch (e) {} };
 disegnaTimer();
 })();
