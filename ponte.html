@@ -7,20 +7,26 @@
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>Coach · palestra</title>
-<link rel="stylesheet" href="ponte.css?v=1">
+<link rel="stylesheet" href="ponte.css?v=281218">
 <style>#tabs{display:none!important}#view{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)!important}#timer{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)!important}#torna{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;min-height:52px;text-align:center!important;display:block;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#191C21;color:#F5F7FA;font:650 16px -apple-system,system-ui,sans-serif}</style>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>/* se l'app non parte si vede il perche e un tasto, mai uno schermo nero */
+(function () { var err = ''; window.addEventListener('error', function (e) { if (!err && e.message) err = e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''); });
+  window.addEventListener('unhandledrejection', function (e) { if (!err) err = String(e.reason && e.reason.message || e.reason); });
+  window.COACH_riprova = function () { try { if (err) localStorage.removeItem('coach2.dati'); } catch (e) {} var q = new URLSearchParams(location.search); q.set('r', Date.now()); location.replace(location.pathname + '?' + q + location.hash); };
+  function guarda() { var a = document.getElementById('avvio'), v = document.getElementById('view'); if (!v || (!a && (v.textContent.trim().length > 20 || (v.querySelector('.sk') && !err)))) return; if (!a) { v.innerHTML = '<div style="min-height:80vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F5F7FA;font:16px -apple-system,system-ui,sans-serif"></div>'; a = v.firstChild; } a.innerHTML = '<b style="font-size:20px">Il coach non è partito</b><span style="color:#9AA2AE">Tocca Riprova. Quello che hai segnato resta salvato.</span><button onclick="COACH_riprova()" style="min-height:52px;padding:0 32px;border-radius:16px;border:0;background:#F5F7FA;color:#0A0B0D;font:650 17px -apple-system,system-ui,sans-serif">Riprova</button><small style="color:#6B7380"></small>'; a.lastChild.textContent = err || 'Pagina non caricata tutta'; }
+  window.addEventListener('load', function () { setTimeout(guarda, 1500); }); setTimeout(guarda, 9000); setTimeout(guarda, 40000); })();</script>
 </head>
-<body>
-<main id="view"></main>
+<body style="background:#0A0B0D">
+<main id="view"><div id="avvio" style="min-height:80vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F5F7FA;font:16px -apple-system,system-ui,sans-serif">Apro il coach…</div></main>
 <div id="timer" hidden></div>
 <nav id="tabs" aria-label="Sezioni"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <button id="torna">Torna all'app</button>
 <script>/* la palestra della settimana ponte (fino al 3/1), aperta dall'app: sa gia chi sei e va dritta alla seduta */
 var CHI = new URLSearchParams(location.search).get('c'); if (CHI === 'g' || CHI === 'd') try { localStorage.setItem('p1_chi', CHI); } catch (e) {}</script>
-<script src="settimana.js?v=1"></script>
-<script src="ponte.js?v=2"></script>
+<script src="telegram.js?v=281218"></script>
+<script src="settimana.js?v=281218"></script>
+<script src="ponte.js?v=281218"></script>
 <script>
 (function () { var b = document.querySelector('#tabs [data-a="tab"][data-v="pal"]'); if (b) b.click(); var d = new URLSearchParams(location.search).get('d'), s = d && document.querySelector('[data-a="sed"][data-v="' + d.replace(/[^0-9-]/g, '') + '"]'); if (s) s.click();
   function via() { document.dispatchEvent(new Event('visibilitychange')); location.replace('index.html?v=palestra' + location.hash); }

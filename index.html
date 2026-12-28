@@ -6,13 +6,18 @@
 <meta name="theme-color" content="#0A0B0D">
 <meta name="color-scheme" content="dark">
 <title>Coach</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css?v=281218">
+<script>/* se l'app non parte si vede il perche e un tasto, mai uno schermo nero */
+(function () { var err = ''; window.addEventListener('error', function (e) { if (!err && e.message) err = e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''); });
+  window.addEventListener('unhandledrejection', function (e) { if (!err) err = String(e.reason && e.reason.message || e.reason); });
+  window.COACH_riprova = function () { try { if (err) localStorage.removeItem('coach2.dati'); } catch (e) {} var q = new URLSearchParams(location.search); q.set('r', Date.now()); location.replace(location.pathname + '?' + q + location.hash); };
+  function guarda() { var a = document.getElementById('avvio'), v = document.getElementById('view'); if (!v || (!a && (v.textContent.trim().length > 20 || (v.querySelector('.sk') && !err)))) return; if (!a) { v.innerHTML = '<div style="min-height:80vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F5F7FA;font:16px -apple-system,system-ui,sans-serif"></div>'; a = v.firstChild; } a.innerHTML = '<b style="font-size:20px">Il coach non è partito</b><span style="color:#9AA2AE">Tocca Riprova. Quello che hai segnato resta salvato.</span><button onclick="COACH_riprova()" style="min-height:52px;padding:0 32px;border-radius:16px;border:0;background:#F5F7FA;color:#0A0B0D;font:650 17px -apple-system,system-ui,sans-serif">Riprova</button><small style="color:#6B7380"></small>'; a.lastChild.textContent = err || 'Pagina non caricata tutta'; }
+  window.addEventListener('load', function () { setTimeout(guarda, 1500); }); setTimeout(guarda, 9000); setTimeout(guarda, 40000); })();</script>
 </head>
-<body>
+<body style="background:#0A0B0D">
 <div id="app">
   <div id="sync" role="status" aria-live="polite"></div>
-  <main id="view" aria-live="polite"></main>
+  <main id="view" aria-live="polite"><div id="avvio" style="min-height:80vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F5F7FA;font:16px -apple-system,system-ui,sans-serif">Apro il coach…</div></main>
   <nav id="tabs" aria-label="Sezioni"></nav>
   <div id="overlays"></div>
   <div id="timer-cucina" aria-live="polite"></div>
@@ -20,13 +25,14 @@
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <noscript>Serve JavaScript per usare l'app.</noscript>
-<script src="config.js"></script>
-<script src="casa.js"></script>
-<script src="app.js"></script>
-<script src="sveglio.js"></script>
-<script src="cibo.js"></script>
-<script src="palestra.js"></script>
-<script src="giornata.js"></script>
+<script src="telegram.js?v=281218"></script>
+<script src="config.js?v=281218"></script>
+<script src="casa.js?v=281218"></script>
+<script src="app.js?v=281218"></script>
+<script src="sveglio.js?v=281218"></script>
+<script src="cibo.js?v=281218"></script>
+<script src="palestra.js?v=281218"></script>
+<script src="giornata.js?v=281218"></script>
 <script>COACH.avvia(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
