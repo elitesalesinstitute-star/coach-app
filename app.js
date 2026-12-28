@@ -441,10 +441,11 @@ function initTG() {
     tg.BackButton.onClick(() => popLayer());
   } catch (e) {}
 }
+const PAG = '2026-12-28b'; // cambia a ogni pagina nuova che ha bisogno di dati nuovi: il telefono si aggiorna da solo, una volta
 function avvia() {
   initTG(); const c = daTelefono(); if (c && window.COACH.importaPonte) window.COACH.importaPonte(); if (c) save(DK + 'visto', 1); const t = Q.get('v') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ''; if (c && t) apri(t); else if (t) S.apri = t;
   drawTabs(); render(); drawSync();
-  if (!c || Number(Q.get('n') || 0) > Number(S.t0 || 0)) sync().then(ok => { if (ok) { riprendiFuori(); save(DK + 'visto', 1); } if (S.apri) { apri(S.apri); S.apri = null; render(); } });
+  if (!c || Number(Q.get('n') || 0) > Number(S.t0 || 0) || load(DK + 'pag', null) !== PAG) sync().then(ok => { if (ok) { riprendiFuori(); save(DK + 'visto', 1); save(DK + 'pag', PAG); } if (S.apri) { apri(S.apri); S.apri = null; render(); } });
   else if (S.sincDel !== oggiVero()) primaDelGiorno(); else if (daMandare(URGENTI)) programma(3000);
 }
 /* i tasti dei messaggi aprono la schermata giusta: ?v=spesa, cucina, palestra, oggi */

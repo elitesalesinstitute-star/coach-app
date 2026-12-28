@@ -20,9 +20,9 @@
 <script>/* la palestra della settimana ponte (fino al 3/1), aperta dall'app: sa gia chi sei e va dritta alla seduta */
 var CHI = new URLSearchParams(location.search).get('c'); if (CHI === 'g' || CHI === 'd') try { localStorage.setItem('p1_chi', CHI); } catch (e) {}</script>
 <script src="settimana.js?v=1"></script>
-<script src="ponte.js?v=1"></script>
+<script src="ponte.js?v=2"></script>
 <script>
-(function () { var b = document.querySelector('#tabs [data-a="tab"][data-v="pal"]'); if (b) b.click();
+(function () { var b = document.querySelector('#tabs [data-a="tab"][data-v="pal"]'); if (b) b.click(); var d = new URLSearchParams(location.search).get('d'), s = d && document.querySelector('[data-a="sed"][data-v="' + d.replace(/[^0-9-]/g, '') + '"]'); if (s) s.click();
   function via() { document.dispatchEvent(new Event('visibilitychange')); location.replace('index.html?v=palestra' + location.hash); }
   document.getElementById('torna').onclick = via; try { var t = window.Telegram.WebApp; if (t.initData) { t.BackButton.show(); t.BackButton.onClick(via); } } catch (e) {} })();
 </script>

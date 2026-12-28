@@ -69,9 +69,9 @@ function vOggi(){
   h+=`<p class="sec">La tua giornata</p><div class="card lst" style="margin-top:0">`+
     ck(k.col,'k','col','Colazione',esc(col.t)+', ore 11')+
     ck(k.int,'k','int','Creatina e omega 3','3-5 g di creatina, a colazione')+
-    ck(k.tap,'k','tap','Tapis 30 minuti','Passo svelto. Giornata storta? Bastano 10')+
+    ck(k.tap,'k','tap','Tapis 15 minuti','Passo svelto, quando vuoi. Giornata storta? Bastano 10')+
     ck(k.pra,'k','pra','Pranzo',pr?esc(pr.t)+', ore 14':'Carne, pollo o uova con verdura')+
-    ck(k.sha,'k','sha','Shaker','35 g di proteine in acqua, ore 16:30')+
+    ck(k.sha,'k','sha','Shaker','50 g di proteine in acqua, ore 16:30')+
     (s?ck(ss(giorno).f||k.pal,'k','pal','Palestra',esc(s.nome)):'')+
     ck(k.cen,'k','cen','Cena',ce?(ce.libero?'Pasto libero: goditela, domani si riparte normale':esc(ce.t)+', ore 21'):'Carne, pesce o uova con verdura e un po\' di pane')+`</div>`;
   if(nm)h+=`<p class="t3" style="margin:10px 4px 0">Il menù preciso parte da lunedì, dopo la spesa. Oggi usa quello che c'è in casa.</p>`;

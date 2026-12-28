@@ -80,7 +80,7 @@ const nomeS = k => (sedP(k) || {}).nome || 'Seduta';
 
 /* ---------- la scheda «Palestra» ---------- */
 const dataT = () => fdate(oggiVero(), {weekday: 'long', day: 'numeric', month: 'long'});
-A.ponte = () => { K.sync({uscita: true}); location.href = 'ponte.html?c=' + (G() ? 'g' : 'd') + location.hash; };
+A.ponte = () => { K.sync({uscita: true}); const c = G() ? 'g' : 'd', t = tocca(), d = t.k && !t.fatta ? Object.keys(KP_[c]).find(x => KP_[c][x] === t.k) : ''; location.href = 'ponte.html?c=' + c + (d ? '&d=' + d : '') + location.hash; }; // d = la seduta che tocca oggi, anche se spostata
 const riassunto = P => `${P.min} minuti · ${P.es.length} esercizi`;
 function heroHTML(k, sopra, bottone, extra) {
   const P = sedP(k); if (!P) return ''; const L = P.es.filter(e => e.sem !== 'rosso');
@@ -98,9 +98,19 @@ K.palestraOggi = () => {
 };
 const stop = () => pal().stop || (G() && S.corpo && S.corpo.allenamento && S.corpo.allenamento.stop ? S.corpo.allenamento.testo : null);
 const stopHTML = () => `<section class="card" style="margin-top:20px;border-color:rgba(255,193,105,.4)"><h2>Oggi niente pesi</h2><p class="sub">${esc(stop())}</p></section>`;
+/* la settimana di ripartenza: cosa tocca, cosa si puo spostare, cosa resta da recuperare */
+function settimanaPonte() {
+  if (!S.pal || !S.pal.app) return ''; const P = pal(), t = tocca(), oggi = oggiVero(); let h = '';
+  if (stop()) return stopHTML();
+  if (t.k && !t.fatta) h += `<section class="card tight" style="margin-top:12px"><b>Oggi: ${esc(min1(nomeS(t.k)))}${t.ora ? ', alle ' + esc(t.ora) : ''}</b><div class="due"><button class="btn" data-act="im-salto">Oggi non riesco</button><button class="btn" data-act="im-chiusa">Palestra chiusa</button></div></section>`;
+  else if (!t.k) h += `<section class="card tight" style="margin-top:12px"><b>Oggi niente pesi</b><p class="small">${t.pr ? 'Prossima: ' + esc(min1(nomeS(t.pr.k))) + ', ' + min1(CASA.quandoG(t.pr.data, oggi)) + ' alle ' + esc(t.pr.ora) + '.' : 'I muscoli crescono adesso.'}</p></section>`;
+  if (P.rec) h += `<section class="card tight dom"><b>${esc(P.rec.testo)}</b><div class="due"><button class="btn pri" data-act="pa-rec" data-v="1">Va bene</button><button class="btn" data-act="pa-rec" data-v="0">Lascia stare</button></div></section>`;
+  h += `<div class="sec-t"><span>La settimana, tocca per spostare</span><span>${t.n} su ${P.app.filter(a => a.stato !== 'lasciato').length}</span></div>`;
+  return h + P.app.slice().sort((a, b) => a.data < b.data ? -1 : 1).map(a => { const f = a.stato === 'fatto', q = f ? 'Fatta' : a.stato === 'lasciato' ? 'Lasciata andare' : a.stato === 'fermo' ? 'Palestra chiusa' : a.stato === 'saltato' || a.data < oggi ? 'Non fatta' : (a.data === oggi ? 'Oggi alle ' : 'alle ') + a.ora; return `<button class="exrow ${f ? 'done' : ''}" ${f ? '' : `data-act="pa-sposta" data-k="${a.k}"`}><span class="st-c">${f ? ic('check', 20, 2.6) : esc(CASA.GG[CASA.wd(a.data)].slice(0, 3))}</span><span class="tx"><div class="nm">${esc(a.nome)}</div><div class="ds">${esc(gd(a.data))} · ${q}</div></span>${f ? '' : ic('chev', 20)}</button>`; }).join('');
+}
 function vAllena() {
   const oggi = oggiVero();
-  if (oggi <= PONTE_FINO) return `<div class="enter">${testata(dataT(), 'Palestra')}<section class="wo-hero" style="margin-top:20px"><div class="k">Fino a domenica 3 gennaio</div><h2>Le sedute di questa settimana</h2><div class="meta">Esercizi, recupero e i pesi che hai già segnato sono tutti lì.</div><button class="btn dark big block" style="margin-top:20px" data-act="ponte">Apri la palestra</button></section><p class="small mut" style="margin:16px 4px 0">Da lunedì 4 si segna direttamente qui, coi tuoi pesi di partenza già dentro.</p></div>`;
+  if (oggi <= PONTE_FINO) return `<div class="enter">${testata(dataT(), 'Palestra')}<section class="wo-hero" style="margin-top:20px"><div class="k">Fino a domenica 3 gennaio</div><h2>Le sedute di questa settimana</h2><div class="meta">Esercizi, recupero e i pesi che hai già segnato sono tutti lì.</div><button class="btn dark big block" style="margin-top:20px" data-act="ponte">Apri la palestra</button></section>${G() ? settimanaPonte() : ''}<p class="small mut" style="margin:16px 4px 0">Da lunedì 4 si segna direttamente qui, coi tuoi pesi di partenza già dentro.</p></div>`;
   if (!S.pal || !S.pal.sedute) return `<div class="enter">${testata(dataT(), 'Palestra')}<div class="empty"><h2>La scheda non è ancora arrivata</h2><p>Serve la linea una volta sola, poi resta sul telefono.</p><button class="btn pri" data-act="retry">Riprova</button></div></div>`;
   const P = pal(), t = tocca(), u = w(); let h = `<div class="enter">${testata(dataT(), 'Palestra')}`;
   if (P.leggero) h += `<div class="note-pill">${ic('info', 20)}<span>${esc(P.leggero)}</span></div>`;
@@ -351,7 +361,7 @@ function daPonte(leggi) {
   Object.keys(KP_[c]).forEach(d => {
     const k = 'p1_' + c + '_s_' + d.replace(/-/g, ''), o = leggi(k), L = ES && ES[c][d]; if (!o || !o.f || !L || fatto[k] === o.t) return;
     const es = Object.keys(o.e || {}).map(i => { const x = o.e[i], b = L[i]; if (!b) return null; const s = (x.s || []).filter(q => q[1] > 0).map((q, j) => [q[0] == null ? 0 : q[0], q[1], j === 0 && x.a ? (x.a === '0-1' ? 1 : parseInt(x.a, 10)) : null]), r = {n: x.c || b}; if (s.length) r.s = s; else if (x.x) r.x = true; else return null; if (x.d) r.d = {v: 4, dove: ''}; const nt = [x.c ? 'al posto di ' + b : '', x.n || ''].filter(Boolean).join(' · '); if (nt) r.nota = nt.slice(0, 160); if (x.u) segna(`kg|${c}|${b.slice(0, 58)}`, {u: x.u}, {subito: false}); return r; }).filter(Boolean);
-    const b = {k: KP_[c][d], data: d, es}; if (o.i && o.f > o.i) b.min = clamp(Math.round((o.f - o.i) / 60000), 1, 240); if (o.n) b.nota = String(o.n).slice(0, 180); enqueue('seduta', b, 'seduta' + d + b.k); K.inAttesa.seduta(b); fatto[k] = o.t; n++;
+    const gv = o.f ? new Date(o.f - 4 * 3600e3) : null, dv = gv ? `${gv.getFullYear()}-${String(gv.getMonth() + 1).padStart(2, '0')}-${String(gv.getDate()).padStart(2, '0')}` : d, data = dv > d && dv <= oggiVero() ? dv : d; const b = {k: KP_[c][d], data, es}; if (o.i && o.f > o.i) b.min = clamp(Math.round((o.f - o.i) / 60000), 1, 240); if (o.n) b.nota = String(o.n).slice(0, 180); enqueue('seduta', b, 'seduta' + d + b.k); K.inAttesa.seduta(b); fatto[k] = o.t; n++;
   });
   if (c === 'g') { const o = leggi('p1_g_gg'); if (o && fatto.gg !== o.t) { Object.keys(o.d || {}).filter(d => d < oggiVero()).forEach(d => { const x = o.d[d], ts = Date.parse(d + 'T10:00:00'); if (x.peso && !fatto['p' + d] && !(S.pesi || []).some(q => q.data === d)) { K.enqueueIl('peso', {peso: x.peso}, 'peso' + d, ts); fatto['p' + d] = 1; n++; } if (x.vita && !fatto['v' + d]) { K.enqueueIl('misura', {vita: x.vita, sicuro: true}, 'vita' + d, ts); fatto['v' + d] = 1; n++; } }); if (Object.keys(o.d || {}).every(d => d < oggiVero())) fatto.gg = o.t; } }
   save(DK + 'ponte.' + c, fatto); if (n) { K.programma(4000); render(true); }
