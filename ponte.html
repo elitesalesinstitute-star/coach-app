@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>Coach · palestra</title>
-<link rel="stylesheet" href="ponte.css?v=281218">
+<link rel="stylesheet" href="ponte.css?v=281219">
 <style>#tabs{display:none!important}#view{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)!important}#timer{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)!important}#torna{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;min-height:52px;text-align:center!important;display:block;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#191C21;color:#F5F7FA;font:650 16px -apple-system,system-ui,sans-serif}</style>
 <script>/* se l'app non parte si vede il perche e un tasto, mai uno schermo nero */
 (function () { var err = ''; window.addEventListener('error', function (e) { if (!err && e.message) err = e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''); });
@@ -24,9 +24,9 @@
 <button id="torna">Torna all'app</button>
 <script>/* la palestra della settimana ponte (fino al 3/1), aperta dall'app: sa gia chi sei e va dritta alla seduta */
 var CHI = new URLSearchParams(location.search).get('c'); if (CHI === 'g' || CHI === 'd') try { localStorage.setItem('p1_chi', CHI); } catch (e) {}</script>
-<script src="telegram.js?v=281218"></script>
-<script src="settimana.js?v=281218"></script>
-<script src="ponte.js?v=281218"></script>
+<script src="telegram.js?v=281219"></script>
+<script src="settimana.js?v=281219"></script>
+<script src="ponte.js?v=281219"></script>
 <script>
 (function () { var b = document.querySelector('#tabs [data-a="tab"][data-v="pal"]'); if (b) b.click(); var d = new URLSearchParams(location.search).get('d'), s = d && document.querySelector('[data-a="sed"][data-v="' + d.replace(/[^0-9-]/g, '') + '"]'); if (s) s.click();
   function via() { document.dispatchEvent(new Event('visibilitychange')); location.replace('index.html?v=palestra' + location.hash); }

@@ -441,7 +441,7 @@ function initTG() {
     tg.BackButton.onClick(() => popLayer());
   } catch (e) {}
 }
-const PAG = '2026-12-28b'; // cambia a ogni pagina nuova che ha bisogno di dati nuovi: il telefono si aggiorna da solo, una volta
+const PAG = '2026-12-28c'; // cambia a ogni pagina nuova che ha bisogno di dati nuovi: il telefono si aggiorna da solo, una volta
 function avvia() {
   initTG(); const c = daTelefono(); if (c && window.COACH.importaPonte) window.COACH.importaPonte(); if (c) save(DK + 'visto', 1); const t = Q.get('v') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ''; if (c && t) apri(t); else if (t) S.apri = t;
   drawTabs(); render(); drawSync();

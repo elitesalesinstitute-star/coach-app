@@ -108,10 +108,12 @@ const serie=(z,e)=>(z[0]==null?'':it(z[0])+' kg × ')+z[1]+(z[0]==null?' ripetiz
 const passo=(e,p)=>/manubri/.test(e.at)?(p!=null&&p<10?1:2):p!=null&&p<20&&e.at!=='bilanciere'?1.25:2.5;
 const tondo=(e,p)=>{const s=/manubri/.test(e.at)?(p<10?1:2):p<20&&e.at!=='bilanciere'?1.25:2.5;return Math.max(0,Math.round(p/s)*s)};
 const uni=e=>/manubri_x2/.test(e.at)?'kg per manubrio':/manubri/.test(e.at)?'kg del manubrio':e.at==='bilanciere'?'kg in tutto, bilanciere compreso':'kg o numero sul selettore';
+/* la seconda volta che capita lo stesso esercizio parte dal peso dell'ultima */
+const primaVolta=(e,d)=>{let p=null;S.sedute[chi].filter(x=>x.data<d).forEach(x=>x.es.forEach((q,j)=>{const y=ss(x.data).e[j];if(q.n===e.n&&y&&!y.c&&(y.s||[]).length){const z=y.s[y.s.length-1][0];if(z!=null)p=z}}));return p};
 function bozza(e,i,d){const x=ss(d).e[i]||{};
   if(sel.b&&sel.b.d===d&&sel.b.i===i&&sel.b.m===sel.mod)return sel.b;
   const f=x.s||[], u=sel.mod!=null?f[sel.mod]:f[f.length-1];
-  let p=sel.mod!=null?u[0]:x.p!=null?x.p:u?u[0]:null;
+  let p=sel.mod!=null?u[0]:x.p!=null?x.p:u?u[0]:primaVolta(e,d);
   return sel.b={d,i,m:sel.mod,p:libero(e)?null:p,r:sel.mod!=null?u[1]:e.a}}
 function aperto(e,i,d){
   const x=ss(d).e[i]||{}, f=x.s||[], c=chiuso(d,e,i), b=bozza(e,i,d), mod=sel.mod!=null;
